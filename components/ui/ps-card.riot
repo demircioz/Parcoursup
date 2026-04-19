@@ -1,0 +1,126 @@
+<ps-card>
+  <div class="card { inComparator ? 'card--selected' : '' }">
+    <div class="card-badge">{ props.formation.selectivite }</div>
+    <div class="card-header">
+      <h3>{ props.formation.filiere }</h3>
+      <span class="card-year" if="{ props.formation.annee }">{ props.formation.annee }</span>
+    </div>
+    <div class="card-body">
+      <p>🏛️ <strong>{ props.formation.etablissement }</strong></p>
+      <p>📍 { props.formation.ville } — { props.formation.departement }</p>
+      <div class="card-stats" if="{ props.formation.admission.txAcces }">
+        <span class="stat">
+          <span class="stat-value">{ props.formation.admission.txAcces }%</span>
+          <span class="stat-label">taux d'accès</span>
+        </span>
+        <span class="stat">
+          <span class="stat-value">{ props.formation.capacite }</span>
+          <span class="stat-label">places</span>
+        </span>
+      </div>
+    </div>
+    <div class="card-footer">
+      <a href="/formation/{ props.formation.id }" class="btn btn--primary">
+        Voir les détails
+      </a>
+      <button
+        class="btn { inComparator ? 'btn--remove' : 'btn--compare' }"
+        onclick="{ toggleComparator }"
+      >
+        { inComparator ? '✕ Retirer' : '+ Comparer' }
+      </button>
+    </div>
+  </div>
+
+  <style>
+    .card {
+      background: white;
+      border: 2px solid #e9ecef;
+      border-radius: 10px;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      transition: box-shadow 0.2s, border-color 0.2s;
+      position: relative;
+    }
+    .card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.1); }
+    .card--selected { border-color: #0056b3; background: #f0f6ff; }
+
+    .card-badge {
+      position: absolute;
+      top: 0.75rem; right: 0.75rem;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      background: #e9ecef;
+      color: #495057;
+    }
+    .card--selected .card-badge { background: #0056b3; color: white; }
+
+    .card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem; }
+    .card-header h3 { margin: 0; color: #1a1a2e; font-size: 1rem; flex: 1; padding-right: 4rem; }
+    .card-year { font-size: 0.8rem; color: #888; white-space: nowrap; }
+
+    .card-body p { margin: 0.2rem 0; color: #555; font-size: 0.88rem; }
+
+    .card-stats { display: flex; gap: 1rem; margin-top: 0.5rem; }
+    .stat { display: flex; flex-direction: column; }
+    .stat-value { font-size: 1.1rem; font-weight: 700; color: #0056b3; }
+    .stat-label { font-size: 0.75rem; color: #888; }
+
+    .card-footer { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .btn {
+      display: inline-block;
+      padding: 0.45rem 0.9rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      border: none;
+      transition: background 0.2s;
+    }
+    .btn--primary { background: #0056b3; color: white; }
+    .btn--primary:hover { background: #004494; }
+    .btn--compare { background: #e9ecef; color: #333; }
+    .btn--compare:hover { background: #d0d5dc; }
+    .btn--remove { background: #fdecea; color: #c0392b; }
+    .btn--remove:hover { background: #fbd5d3; }
+  </style>
+
+  <script>
+    export default {
+      inComparator: false,
+      _unsub: null,
+
+      onBeforeMount() {
+        this.inComparator = window.store.isInComparator(this.props.formation.id);
+      },
+
+      onMounted() {
+        this._unsub = window.store.subscribe(() => {
+          this.inComparator = window.store.isInComparator(this.props.formation.id);
+          this.update();
+        });
+      },
+
+      onUnmounted() {
+        if (this._unsub) this._unsub();
+      },
+
+      toggleComparator(e) {
+        e.preventDefault();
+        if (this.inComparator) {
+          window.store.removeFromComparator(this.props.formation.id);
+        } else {
+          const added = window.store.addToComparator(this.props.formation);
+          if (!added) alert('Le comparateur est limité à 4 formations.');
+        }
+      }
+    }
+  </script>
+</ps-card>

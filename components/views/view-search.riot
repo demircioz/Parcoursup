@@ -1,0 +1,305 @@
+<view-search>
+  <div class="search-page">
+
+    <section class="search-header">
+      <h1>Trouver une formation</h1>
+      <p class="subtitle">Recherchez par filière, établissement ou ville</p>
+      <form onsubmit="{ handleSearch }" class="search-form">
+        <input
+          type="text"
+          placeholder="Ex: BUT Informatique Paris..."
+          value="{ state.keyword }"
+          oninput="{ handleInput }"
+          required
+        />
+        <button type="submit" disabled="{ state.isLoading || null }">
+          { state.isLoading ? 'Recherche…' : '🔍 Chercher' }
+        </button>
+      </form>
+    </section>
+
+    <section class="search-results" if="{ state.hasSearched }">
+
+      <div class="results-meta" if="{ !state.isLoading }">
+        <span><strong>{ state.keyword }</strong> : { state.total } résultat(s)</span>
+        <div class="pagination" if="{ totalPages() > 1 }">
+          <button class="page-btn" onclick="{ prevPage }" disabled="{ state.page <= 1 || null }">‹</button>
+          <span each="{ item in paginationItems() }">
+            <button if="{ typeof item === 'number' }"
+              class="page-num { item === state.page ? 'page-active' : '' }"
+              onclick="{ () => goToPage(item) }">{ item }</button>
+            <span if="{ item === '...' }" class="page-ellipsis">…</span>
+          </span>
+          <button class="page-btn" onclick="{ nextPage }" disabled="{ state.page >= totalPages() || null }">›</button>
+        </div>
+      </div>
+
+      <div class="loading-state" if="{ state.isLoading }">
+        <div class="spinner"></div><p>Recherche en cours…</p>
+      </div>
+
+      <div if="{ !state.isLoading && state.results.length > 0 }">
+        <div class="map-wrap">
+          <ps-map formations="{ state.results }"></ps-map>
+        </div>
+
+        <table class="results-table">
+          <thead>
+            <tr>
+              <th class="th-check"></th>
+              <th class="th-sortable" onclick="{ () => sortBy('etablissement') }">Nom { sortIcon('etablissement') }</th>
+              <th class="th-sortable" onclick="{ () => sortBy('filiere') }">Filière { sortIcon('filiere') }</th>
+              <th class="th-sortable" onclick="{ () => sortBy('ville') }">Ville { sortIcon('ville') }</th>
+              <th class="th-sortable th-dep" onclick="{ () => sortBy('dep') }">Dpt { sortIcon('dep') }</th>
+              <th class="th-sortable th-moy" onclick="{ () => sortBy('moyenneBac') }">Moyenne { sortIcon('moyenneBac') }</th>
+              <th class="th-sortable th-sel" onclick="{ () => sortBy('txAcces') }">Sélectivité { sortIcon('txAcces') }</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr each="{ f in sortedResults() }" key="{ f.id }" class="result-row">
+              <td class="td-check">
+                <input
+                  type="checkbox"
+                  checked="{ isInComp(f.id) }"
+                  onchange="{ () => toggleComp(f) }"
+                  onclick="{ (e) => e.stopPropagation() }"
+                />
+              </td>
+              <td class="td-nom">
+                <a href="/formation/{ f.id }" class="nom-link">{ f.etablissement }</a>
+                <span class="td-sub">{ f.fili || '' }</span>
+              </td>
+              <td class="td-filiere">{ f.specialite || f.filiere }</td>
+              <td class="td-ville">{ f.ville }</td>
+              <td class="td-dep">{ f.dep }</td>
+              <td class="td-moy">{ f.moyenneBac != null ? f.moyenneBac.toFixed(1) : '—' }</td>
+              <td class="td-sel">
+                <span if="{ f.admission.txAcces != null }">
+                  <div class="sel-top">
+                    <span class="sel-pct">{ f.admission.txAcces }%</span>
+                  </div>
+                  <div class="sel-bar">
+                    <div class="sel-fill sel-fill--{ selColor(f.admission.txAcces) }" style="width:{ f.admission.txAcces }%"></div>
+                  </div>
+                </span>
+                <span if="{ f.admission.txAcces == null }">—</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="empty-state" if="{ !state.isLoading && state.results.length === 0 }">
+        <p>😕 Aucune formation trouvée pour « { state.keyword } ».</p>
+        <p class="hint">Essayez avec moins de mots-clés ou des termes plus généraux.</p>
+      </div>
+
+    </section>
+
+  </div>
+
+  <style>
+    .search-page { display: flex; flex-direction: column; gap: 1.5rem; }
+
+    /* Header */
+    .search-header { text-align: center; padding: 2rem 0 1rem; }
+    .search-header h1 { margin-bottom: 0.5rem; color: #1a1a2e; }
+    .subtitle { color: #666; margin-bottom: 1.5rem; }
+    .search-form { display: flex; justify-content: center; gap: 0.5rem; }
+    .search-form input {
+      padding: 0.75rem 1rem; width: 420px;
+      border: 2px solid #ddd; border-radius: 8px; font-size: 1rem;
+      transition: border-color 0.2s;
+    }
+    .search-form input:focus { outline: none; border-color: #0056b3; }
+    .search-form button {
+      padding: 0.75rem 1.5rem; background: #0056b3; color: white;
+      border: none; border-radius: 8px; cursor: pointer;
+      font-size: 1rem; font-weight: 600; transition: background 0.2s;
+    }
+    .search-form button:hover { background: #004494; }
+    .search-form button:disabled { background: #aaa; cursor: not-allowed; }
+
+    /* Meta + pagination */
+    .results-meta {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 0.5rem 0; margin-bottom: 0.5rem;
+      font-size: 0.9rem; color: #555;
+    }
+    .pagination { display: flex; align-items: center; gap: 0.25rem; }
+    .page-btn, .page-num {
+      padding: 0.3rem 0.65rem; border: 1px solid #ddd; border-radius: 5px;
+      background: white; cursor: pointer; font-size: 0.85rem; transition: background 0.15s;
+    }
+    .page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .page-num:hover { background: #f0f4f8; }
+    .page-active { background: #0056b3 !important; color: white; border-color: #0056b3; }
+    .page-ellipsis { padding: 0 0.3rem; color: #888; }
+
+    /* Loading */
+    .loading-state { display: flex; align-items: center; gap: 1rem; padding: 3rem; justify-content: center; color: #555; }
+    .spinner { width:28px; height:28px; border:3px solid #e9ecef; border-top-color:#0056b3; border-radius:50%; animation: spin 0.7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Map */
+    .map-wrap { height: 380px; border-radius: 10px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,0.1); margin-bottom: 1rem; }
+
+    /* Table */
+    .results-table {
+      width: 100%; border-collapse: collapse;
+      background: white; border-radius: 10px; overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    .results-table thead { background: #f8f9fa; }
+    .results-table th {
+      padding: 0.75rem 1rem; text-align: left;
+      font-size: 0.8rem; font-weight: 700; color: #0056b3;
+      border-bottom: 2px solid #e9ecef; white-space: nowrap;
+    }
+    .th-check { width: 2.5rem; }
+    .th-dep { width: 4rem; }
+    .th-moy { width: 6rem; }
+    .th-sel { width: 9rem; }
+    .th-sortable { cursor: pointer; user-select: none; }
+    .th-sortable:hover { color: #004494; }
+
+    .results-table td { padding: 0.65rem 1rem; font-size: 0.875rem; color: #333; border-bottom: 1px solid #f0f2f5; }
+    .result-row:hover td { background: #f8faff; }
+
+    .td-check input { cursor: pointer; width: 1rem; height: 1rem; accent-color: #0056b3; }
+    .td-nom { min-width: 180px; }
+    .nom-link { color: #0056b3; text-decoration: none; font-weight: 600; }
+    .nom-link:hover { text-decoration: underline; }
+    .td-sub { display: block; font-size: 0.75rem; color: #888; margin-top: 0.1rem; }
+
+    .td-filiere { color: #555; max-width: 180px; }
+    .td-ville { white-space: nowrap; }
+    .td-dep { text-align: center; color: #555; }
+
+    .td-moy { text-align: center; font-weight: 600; color: #333; }
+    .td-sel { min-width: 9rem; }
+    .sel-top { display: flex; align-items: center; gap: 0.4rem; margin-bottom: 3px; }
+    .sel-pct { font-size: 0.85rem; font-weight: 700; color: #333; }
+    .sel-bar { height: 5px; background: #e9ecef; border-radius: 3px; }
+    .sel-fill { height: 100%; border-radius: 3px; }
+    .sel-fill--green  { background: #2ecc71; }
+    .sel-fill--orange { background: #f39c12; }
+    .sel-fill--red    { background: #e74c3c; }
+
+    .empty-state { text-align: center; padding: 3rem; color: #555; }
+    .hint { font-size: 0.9rem; color: #888; margin-top: 0.5rem; }
+  </style>
+
+  <script>
+    const LIMIT = 20;
+
+    export default {
+      state: {
+        keyword: '',
+        results: [],
+        total: 0,
+        isLoading: false,
+        hasSearched: false,
+        page: 1,
+        sortField: null,
+        sortDir: 'asc',
+      },
+      _unsub: null,
+
+      onMounted() {
+        this._unsub = window.store.subscribe(() => this.update());
+      },
+
+      onUnmounted() {
+        if (this._unsub) this._unsub();
+      },
+
+      handleInput(e) {
+        this.update({ keyword: e.target.value });
+      },
+
+      async handleSearch(e) {
+        e.preventDefault();
+        if (!this.state.keyword.trim()) return;
+        this.update({ isLoading: true, hasSearched: true, results: [], total: 0, page: 1 });
+        const { results, total } = await window.apiService.searchFormations(this.state.keyword, LIMIT, 0);
+        this.update({ results, total, isLoading: false });
+      },
+
+      async loadPage(page) {
+        this.update({ isLoading: true, page });
+        const offset = (page - 1) * LIMIT;
+        const { results, total } = await window.apiService.searchFormations(this.state.keyword, LIMIT, offset);
+        this.update({ results, total, isLoading: false });
+      },
+
+      totalPages() {
+        return Math.max(1, Math.ceil(this.state.total / LIMIT));
+      },
+
+      prevPage() { if (this.state.page > 1) this.loadPage(this.state.page - 1); },
+      nextPage()  { if (this.state.page < this.totalPages()) this.loadPage(this.state.page + 1); },
+      goToPage(p) { if (p !== this.state.page) this.loadPage(p); },
+
+      paginationItems() {
+        const total = this.totalPages();
+        const p = this.state.page;
+        if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+        const items = [1];
+        if (p > 3) items.push('...');
+        for (let i = Math.max(2, p - 1); i <= Math.min(total - 1, p + 1); i++) items.push(i);
+        if (p < total - 2) items.push('...');
+        items.push(total);
+        return items;
+      },
+
+      sortBy(field) {
+        const dir = this.state.sortField === field && this.state.sortDir === 'asc' ? 'desc' : 'asc';
+        this.update({ sortField: field, sortDir: dir });
+      },
+
+      sortIcon(field) {
+        if (this.state.sortField !== field) return '↕';
+        return this.state.sortDir === 'asc' ? '↑' : '↓';
+      },
+
+      sortedResults() {
+        const { results, sortField, sortDir } = this.state;
+        if (!sortField) return results;
+        return [...results].sort((a, b) => {
+          let va, vb;
+          if (sortField === 'txAcces') {
+            va = a.admission.txAcces ?? -1;
+            vb = b.admission.txAcces ?? -1;
+          } else if (sortField === 'moyenneBac') {
+            va = a.moyenneBac ?? -1;
+            vb = b.moyenneBac ?? -1;
+          } else {
+            va = (a[sortField] ?? '').toString().toLowerCase();
+            vb = (b[sortField] ?? '').toString().toLowerCase();
+          }
+          const cmp = va < vb ? -1 : va > vb ? 1 : 0;
+          return sortDir === 'asc' ? cmp : -cmp;
+        });
+      },
+
+      selColor(tx) {
+        if (tx >= 70) return 'green';
+        if (tx >= 30) return 'orange';
+        return 'red';
+      },
+
+      isInComp(id) {
+        return window.store.isInComparator(id);
+      },
+
+      toggleComp(f) {
+        if (window.store.isInComparator(f.id)) {
+          window.store.removeFromComparator(f.id);
+        } else {
+          window.store.addToComparator(f);
+        }
+      },
+    }
+  </script>
+</view-search>

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <base href="/~eliot/parcoursup/">
+    
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Parcoursup Explorer</title>
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+
+    <!-- Charts.css -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/charts.css/dist/charts.min.css">
+
+    <!-- CSS global -->
+    <link rel="stylesheet" href="css/main.css">
+
+    <!-- Composants Riot (ordre important : du plus générique au plus spécifique) -->
+    <script type="riot" src="components/ui/ps-map.riot?v=22"></script>
+    <script type="riot" src="components/ui/ps-card.riot?v=22"></script>
+    <script type="riot" src="components/views/view-search.riot?v=22"></script>
+    <script type="riot" src="components/views/view-formation.riot?v=22"></script>
+    <script type="riot" src="components/views/view-comparator.riot?v=22"></script>
+    <script type="riot" src="components/app.riot?v=22"></script>
+</head>
+<body>
+
+    <app></app>
+
+    <!-- Riot + compiler + router -->
+    <script src="https://cdn.jsdelivr.net/npm/riot@9/riot+compiler.min.js"></script>
+    <script type="module" src="js/main.js?v=22"></script>
+
+</body>
+</html>

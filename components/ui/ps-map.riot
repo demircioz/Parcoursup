@@ -1,0 +1,75 @@
+<ps-map>
+  <div id="{ mapId }" style="height: 100%; min-height: 400px; width: 100%;"></div>
+
+  <script>
+    export default {
+      map: null,
+      markers: [],
+      mapId: 'ps-map-' + Math.random().toString(36).slice(2, 7),
+
+      onMounted() {
+        this.map = window.L.map(this.mapId).setView([46.603354, 1.888334], 5);
+        window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 19,
+          attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+        }).addTo(this.map);
+
+        if (this.props.formations && this.props.formations.length) {
+          this.updateMarkers();
+        }
+      },
+
+      onUpdated() {
+        if (this.map) this.updateMarkers();
+      },
+
+      onUnmounted() {
+        if (this.map) {
+          this.map.remove();
+          this.map = null;
+        }
+      },
+
+      updateMarkers() {
+        // Nettoyage
+        this.markers.forEach(m => this.map.removeLayer(m));
+        this.markers = [];
+
+        const formations = this.props.formations || [];
+        if (!formations.length) return;
+
+        const bounds = [];
+
+        formations.forEach(f => {
+          const coords = f.coordonnees;
+          if (!coords) return;
+
+          let lat, lon;
+          if (coords.lat != null) {
+            lat = coords.lat; lon = coords.lon;
+          } else if (coords.coordinates) {
+            lon = coords.coordinates[0]; lat = coords.coordinates[1];
+          } else return;
+
+          const marker = window.L.marker([lat, lon]).addTo(this.map);
+          marker.bindPopup(`
+            <div style="min-width:180px">
+              <strong style="font-size:0.9rem">${f.filiere}</strong><br>
+              <span style="color:#555;font-size:0.8rem">${f.etablissement}</span><br>
+              <span style="color:#888;font-size:0.8rem">📍 ${f.ville}</span><br>
+              <a href="/formation/${f.id}" style="display:block;margin-top:0.4rem;color:#0056b3;font-size:0.8rem">
+                Voir les détails →
+              </a>
+            </div>
+          `);
+          this.markers.push(marker);
+          bounds.push([lat, lon]);
+        });
+
+        if (bounds.length > 0) {
+          this.map.fitBounds(bounds, { padding: [40, 40], maxZoom: 13 });
+        }
+      }
+    }
+  </script>
+</ps-map>

@@ -1,0 +1,307 @@
+<view-comparator>
+  <div class="comparator-page">
+
+    <div class="comp-header">
+      <h1>Mon Comparateur</h1>
+      <span class="comp-count" if="{ state.formations.length > 0 }">
+        { state.formations.length } formation(s) sélectionnée(s)
+      </span>
+    </div>
+
+    <!-- État vide -->
+    <div class="empty-state" if="{ state.formations.length === 0 }">
+      <div class="empty-icon">📋</div>
+      <p>Votre comparateur est vide.</p>
+      <p>Cochez des formations depuis la <a href="/">recherche</a> pour les ajouter ici.</p>
+    </div>
+
+    <!-- Filtres -->
+    <div class="comp-filters card" if="{ state.formations.length > 0 }">
+      <div class="filter-group">
+        <label>Note</label>
+        <input type="number" class="input-note" min="0" max="20" step="0.5"
+          value="{ state.moyenne }" oninput="{ handleMoyenne }" />
+      </div>
+      <div class="filter-group">
+        <label>Série</label>
+        <div class="radio-group">
+          <label class="radio-label">
+            <input type="radio" name="serie" value="general"
+              checked="{ state.serie === 'general' }" onchange="{ handleSerie }" /> Gén
+          </label>
+          <label class="radio-label">
+            <input type="radio" name="serie" value="techno"
+              checked="{ state.serie === 'techno' }" onchange="{ handleSerie }" /> Techno
+          </label>
+          <label class="radio-label">
+            <input type="radio" name="serie" value="pro"
+              checked="{ state.serie === 'pro' }" onchange="{ handleSerie }" /> Pro
+          </label>
+        </div>
+      </div>
+      <div class="filter-group">
+        <label>Tri</label>
+        <select onchange="{ handleSort }">
+          <option value="txAcces">Taux d'accès</option>
+          <option value="capacite">Capacité</option>
+          <option value="alpha">Alphabétique</option>
+        </select>
+      </div>
+      <button class="btn-clear" onclick="{ clearAll }">Vider tout</button>
+    </div>
+
+    <!-- Groupes -->
+    <div class="comp-groups" if="{ state.formations.length > 0 }">
+      <div each="{ group in groupedFormations() }" class="comp-group">
+
+        <div class="group-header" style="background: { group.color }">
+          <span class="group-title">{ group.cat }</span>
+        </div>
+
+        <div each="{ sg in group.specs }" class="spec-block">
+          <div class="spec-header">
+            <span class="spec-arrow">→</span>
+            <span class="spec-name">{ sg.spec }</span>
+            <span class="spec-badge">{ sg.formations.length }</span>
+          </div>
+
+          <div class="cards-row">
+            <div each="{ f in sg.formations }" class="comp-card" style="border-top: 3px solid { group.accentColor }">
+              <div class="comp-card-head">
+                <button class="btn-rm" onclick="{ () => removeFormation(f.id) }" title="Retirer">×</button>
+                <a href="/formation/{ f.id }" class="comp-card-name">{ f.etablissement }</a>
+                <span class="comp-card-loc">📍 { f.ville } ({ f.dep })</span>
+              </div>
+
+              <div class="comp-card-body">
+                <div class="comp-row"><span>Capacité</span><strong>{ f.capacite }</strong></div>
+                <div class="comp-row">
+                  <span>Taux d'accès</span>
+                  <strong style="color: { chanceColor(f) }">{ f.admission.txAcces != null ? f.admission.txAcces + '%' : '—' }</strong>
+                </div>
+                <div class="comp-row">
+                  <span>Moyenne au bac</span>
+                  <strong>{ f.moyenneBac != null ? f.moyenneBac.toFixed(1) : '—' }</strong>
+                </div>
+                <div class="comp-sep">Intégrés (PP)</div>
+                <div class="comp-row"><span>Total</span><strong>{ f.admission.nbAdmis }</strong></div>
+                <div class="comp-row">
+                  <span>Néo-bacs</span>
+                  <strong>{ f.admisNeoBac }{ f.pctNeoBac != null ? ' (' + Math.round(f.pctNeoBac) + '%)' : '' }</strong>
+                </div>
+                <div class="comp-row">
+                  <span>Généraux</span>
+                  <strong>{ f.profilBacGeneral.nbAdmis }{ f.profilBacGeneral.pct != null ? ' (' + Math.round(f.profilBacGeneral.pct) + '%)' : '' }</strong>
+                </div>
+                <div class="comp-row">
+                  <span>Technologiques</span>
+                  <strong>{ f.profilBacTechno.nbAdmis }{ f.profilBacTechno.pct != null ? ' (' + Math.round(f.profilBacTechno.pct) + '%)' : '' }</strong>
+                </div>
+                <div class="comp-row">
+                  <span>Professionnels</span>
+                  <strong>{ f.profilBacPro.nbAdmis }{ f.profilBacPro.pct != null ? ' (' + Math.round(f.profilBacPro.pct) + '%)' : '' }</strong>
+                </div>
+                <div class="comp-sep">Mon profil</div>
+                <div class="comp-row">
+                  <span>Mes chances estimées</span>
+                  <strong style="color: { getChances(f).color }">
+                    { getChances(f).pct != null ? getChances(f).pct + '%' : '?' }
+                    — { getChances(f).label }
+                  </strong>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <style>
+    .comparator-page { display: flex; flex-direction: column; gap: 1.5rem; }
+
+    /* Header */
+    .comp-header { display: flex; align-items: center; gap: 1rem; }
+    .comp-header h1 { margin: 0; color: #1a1a2e; }
+    .comp-count { background: #0056b3; color: white; padding: 0.3rem 0.8rem; border-radius: 20px; font-size: 0.85rem; font-weight: 600; }
+
+    /* Empty */
+    .empty-state { text-align: center; padding: 4rem; color: #555; }
+    .empty-icon { font-size: 3rem; margin-bottom: 1rem; }
+    .empty-state a { color: #0056b3; }
+
+    /* Filters */
+    .card { background: white; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); padding: 1.25rem; }
+    .comp-filters { display: flex; align-items: center; gap: 2rem; flex-wrap: wrap; }
+    .filter-group { display: flex; align-items: center; gap: 0.6rem; }
+    .filter-group label { font-size: 0.85rem; font-weight: 600; color: #333; white-space: nowrap; }
+    .input-note { width: 5rem; padding: 0.3rem 0.5rem; border: 1px solid #ddd; border-radius: 5px; font-size: 0.9rem; }
+    .radio-group { display: flex; gap: 0.8rem; }
+    .radio-label { display: flex; align-items: center; gap: 0.3rem; font-size: 0.85rem; cursor: pointer; }
+    .comp-filters select { padding: 0.3rem 0.5rem; border: 1px solid #ddd; border-radius: 5px; font-size: 0.85rem; }
+    .btn-clear { margin-left: auto; padding: 0.4rem 1rem; background: #fdecea; color: #c0392b; border: none; border-radius: 6px; cursor: pointer; font-size: 0.85rem; font-weight: 600; }
+    .btn-clear:hover { background: #fbd5d3; }
+
+    /* Groups */
+    .comp-group { }
+    .group-header {
+      padding: 0.75rem 1.25rem; border-radius: 8px 8px 0 0;
+      display: flex; align-items: center; gap: 0.75rem;
+    }
+    .group-title { font-size: 1.1rem; font-weight: 800; color: #333; }
+
+    /* Spec block */
+    .spec-block { margin-bottom: 1.25rem; background: white; border-radius: 0 0 8px 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); padding: 1rem; }
+    .spec-header { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem; }
+    .spec-arrow { color: #888; font-size: 1rem; }
+    .spec-name { font-weight: 700; font-size: 0.95rem; color: #333; }
+    .spec-badge { background: #e9ecef; color: #555; border-radius: 20px; padding: 0.1rem 0.55rem; font-size: 0.75rem; font-weight: 700; }
+
+    /* Cards */
+    .cards-row { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+    .comp-card {
+      flex: 0 0 220px; background: #fafafa;
+      border-radius: 8px; padding: 0.9rem;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+    .comp-card-head { margin-bottom: 0.75rem; position: relative; }
+    .btn-rm {
+      position: absolute; top: 0; right: 0;
+      background: none; border: none; cursor: pointer;
+      font-size: 1rem; color: #aaa; line-height: 1; padding: 0;
+    }
+    .btn-rm:hover { color: #c0392b; }
+    .comp-card-name { display: block; font-weight: 700; font-size: 0.85rem; color: #0056b3; text-decoration: none; padding-right: 1.2rem; line-height: 1.3; }
+    .comp-card-name:hover { text-decoration: underline; }
+    .comp-card-loc { display: block; font-size: 0.75rem; color: #888; margin-top: 0.2rem; }
+
+    .comp-card-body { font-size: 0.8rem; }
+    .comp-row { display: flex; justify-content: space-between; padding: 0.2rem 0; color: #555; }
+    .comp-row strong { color: #333; }
+    .comp-sep { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: #888; letter-spacing: 0.05em; margin: 0.5rem 0 0.2rem; }
+  </style>
+
+  <script>
+    const PROFIL_KEY = 'ps-explorer-profil';
+
+    function loadProfil() {
+      try {
+        const raw = localStorage.getItem(PROFIL_KEY);
+        return raw ? JSON.parse(raw) : { serie: 'general', moyenne: 13 };
+      } catch { return { serie: 'general', moyenne: 13 }; }
+    }
+
+    function saveProfil(profil) {
+      try { localStorage.setItem(PROFIL_KEY, JSON.stringify(profil)); } catch {}
+    }
+
+    const CAT_CONFIG = {
+      'CPGE':        { color: '#fde8ef', accentColor: '#e91e63' },
+      'BUT':         { color: '#e0f7f5', accentColor: '#009688' },
+      'BTS':         { color: '#fff8e1', accentColor: '#ff9800' },
+      'Licence Pro': { color: '#e8f5e9', accentColor: '#43a047' },
+      'Licence':     { color: '#e8f4ff', accentColor: '#1976d2' },
+      'DUT':         { color: '#e0f2f1', accentColor: '#00897b' },
+      'DEUST':       { color: '#f3e5f5', accentColor: '#8e24aa' },
+      'PASS':        { color: '#fff3e0', accentColor: '#fb8c00' },
+    };
+    const DEFAULT_CONFIG = { color: '#f5f5f5', accentColor: '#607d8b' };
+    const CAT_ORDER = ['CPGE', 'BUT', 'BTS', 'Licence Pro', 'Licence', 'DUT', 'DEUST', 'PASS'];
+
+    export default {
+      state: {
+        formations: [],
+        ...loadProfil(),
+        sortField: 'txAcces',
+      },
+      _unsub: null,
+
+      onBeforeMount() {
+        this.state.formations = window.store.comparator;
+      },
+
+      onMounted() {
+        this._unsub = window.store.subscribe(formations => {
+          this.update({ formations: [...formations] });
+        });
+      },
+
+      onUnmounted() {
+        if (this._unsub) this._unsub();
+      },
+
+      handleSerie(e) {
+        const serie = e.target.value;
+        saveProfil({ serie, moyenne: this.state.moyenne });
+        this.update({ serie });
+      },
+
+      handleMoyenne(e) {
+        const moyenne = parseFloat(e.target.value);
+        saveProfil({ serie: this.state.serie, moyenne });
+        this.update({ moyenne });
+      },
+
+      handleSort(e) {
+        this.update({ sortField: e.target.value });
+      },
+
+      getChances(f) {
+        return window.apiService.estimateChances(f, this.state.serie, this.state.moyenne);
+      },
+
+      chanceColor(f) {
+        const tx = f.admission.txAcces;
+        if (tx == null) return '#888';
+        if (tx >= 70) return '#2ecc71';
+        if (tx >= 40) return '#f39c12';
+        return '#e74c3c';
+      },
+
+      removeFormation(id) {
+        window.store.removeFromComparator(id);
+      },
+
+      clearAll() {
+        if (confirm('Vider tout le comparateur ?')) window.store.clearComparator();
+      },
+
+      _sortedFormations(formations) {
+        const { sortField } = this.state;
+        const arr = [...formations];
+        if (sortField === 'alpha') return arr.sort((a, b) => a.etablissement.localeCompare(b.etablissement));
+        if (sortField === 'capacite') return arr.sort((a, b) => (b.capacite ?? 0) - (a.capacite ?? 0));
+        // default: txAcces ascending
+        return arr.sort((a, b) => (a.admission.txAcces ?? 101) - (b.admission.txAcces ?? 101));
+      },
+
+      groupedFormations() {
+        const map = {};
+        this.state.formations.forEach(f => {
+          const cat  = f.fili || 'Autre';
+          const spec = f.specialite || f.filiere || 'Autre';
+          if (!map[cat]) map[cat] = {};
+          if (!map[cat][spec]) map[cat][spec] = [];
+          map[cat][spec].push(f);
+        });
+
+        return Object.entries(map)
+          .sort((a, b) => {
+            const ai = CAT_ORDER.indexOf(a[0]);
+            const bi = CAT_ORDER.indexOf(b[0]);
+            return (ai >= 0 ? ai : 99) - (bi >= 0 ? bi : 99);
+          })
+          .map(([cat, specs]) => ({
+            cat,
+            ...(CAT_CONFIG[cat] || DEFAULT_CONFIG),
+            specs: Object.entries(specs).map(([spec, formations]) => ({
+              spec,
+              formations: this._sortedFormations(formations),
+            })),
+          }));
+      },
+    }
+  </script>
+</view-comparator>

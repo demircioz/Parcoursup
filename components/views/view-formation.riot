@@ -1,0 +1,588 @@
+<view-formation>
+  <!-- État de chargement -->
+  <div class="loading" if="{ state.isLoading }">
+    <div class="spinner"></div>
+    <p>Chargement de la formation…</p>
+  </div>
+
+  <!-- Erreur -->
+  <div class="error-state" if="{ !state.isLoading && !state.formation }">
+    <h2>Formation introuvable</h2>
+    <p>L'identifiant « { state.formationId } » ne correspond à aucune formation.</p>
+    <a href="/">← Retour à la recherche</a>
+  </div>
+
+  <!-- Contenu principal -->
+  <div class="formation-page" if="{ state.formation }">
+
+    <!-- En-tête -->
+    <div class="formation-hero">
+      <a href="/" class="back-link">← Retour</a>
+      <div class="hero-content">
+        <span class="badge badge--{ state.formation.selectivite.replace(' ', '-') }">
+          { state.formation.selectivite }
+        </span>
+        <h1>{ state.formation.filiere }</h1>
+        <p class="hero-subtitle">
+          🏛️ { state.formation.etablissement } · 📍 { state.formation.ville }, { state.formation.departement }
+        </p>
+        <div class="hero-actions">
+          <a href="{ state.formation.lienParcoursup }" target="_blank" class="btn btn--outline" if="{ state.formation.lienParcoursup }">
+            Voir sur Parcoursup ↗
+          </a>
+          <button class="btn { isInComp ? 'btn--remove' : 'btn--primary' }" onclick="{ toggleComparator }">
+            { isInComp ? '✕ Retirer du comparateur' : '+ Ajouter au comparateur' }
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- KPIs -->
+    <section class="kpi-row">
+      <div class="kpi">
+        <span class="kpi-val">{ state.formation.capacite }</span>
+        <span class="kpi-lbl">Places</span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-val">{ state.formation.nbVoeux }</span>
+        <span class="kpi-lbl">Candidats</span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-val">{ state.formation.admission.txAcces ? state.formation.admission.txAcces + '%' : '—' }</span>
+        <span class="kpi-lbl">Taux d'accès</span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-val">{ state.formation.admission.rangDernierAppele ?? '—' }</span>
+        <span class="kpi-lbl">Dernier appelé</span>
+      </div>
+    </section>
+
+    <!-- Grille principale -->
+    <div class="content-grid">
+
+      <!-- Phase principale -->
+      <div class="card section-card span-2">
+        <h2>📋 Phase principale d'admission</h2>
+        <div class="table-scroll">
+          <table class="admission-table">
+            <thead>
+              <tr><th>Bac</th><th>Vœux</th><th>Classés</th><th>Propositions</th><th>Acceptés</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Général</td>
+                <td>{ state.formation.ppParBac.bg.voeux }</td>
+                <td>{ state.formation.ppParBac.bg.classes }</td>
+                <td>{ state.formation.ppParBac.bg.propositions }</td>
+                <td>{ state.formation.ppParBac.bg.admis || '—' }</td>
+              </tr>
+              <tr>
+                <td>Techno</td>
+                <td>{ state.formation.ppParBac.bt.voeux }</td>
+                <td>{ state.formation.ppParBac.bt.classes }</td>
+                <td>{ state.formation.ppParBac.bt.propositions }</td>
+                <td>{ state.formation.ppParBac.bt.admis || '—' }</td>
+              </tr>
+              <tr>
+                <td>Pro</td>
+                <td>{ state.formation.ppParBac.bp.voeux }</td>
+                <td>{ state.formation.ppParBac.bp.classes }</td>
+                <td>{ state.formation.ppParBac.bp.propositions }</td>
+                <td>{ state.formation.ppParBac.bp.admis || '—' }</td>
+              </tr>
+              <tr>
+                <td>Autres</td>
+                <td>{ state.formation.ppParBac.at.voeux }</td>
+                <td>{ state.formation.ppParBac.at.classes }</td>
+                <td>{ state.formation.ppParBac.at.propositions }</td>
+                <td>{ state.formation.ppParBac.at.admis || '—' }</td>
+              </tr>
+              <tr class="total-row">
+                <td><strong>Total</strong></td>
+                <td><strong>{ state.formation.nbVoeux }</strong></td>
+                <td><strong>{ state.formation.admission.nbClasses }</strong></td>
+                <td><strong>{ state.formation.admission.nbPropositions }</strong></td>
+                <td><strong>{ state.formation.admission.nbAdmis }</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Phase complémentaire -->
+      <div class="card section-card span-2">
+        <h2>📋 Phase complémentaire d'admission</h2>
+        <div class="table-scroll">
+          <table class="admission-table">
+            <thead>
+              <tr><th>Bac</th><th>Vœux</th><th>Classés</th><th>Acceptés</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Général</td>    <td>{ state.formation.phaseComplementaire.voeuxBg }</td><td>—</td><td>—</td></tr>
+              <tr><td>Techno</td>     <td>{ state.formation.phaseComplementaire.voeuxBt }</td><td>—</td><td>—</td></tr>
+              <tr><td>Pro</td>        <td>{ state.formation.phaseComplementaire.voeuxBp }</td><td>—</td><td>—</td></tr>
+              <tr><td>Autres</td>     <td>{ state.formation.phaseComplementaire.voeuxAt }</td><td>—</td><td>—</td></tr>
+              <tr class="total-row">
+                <td><strong>Total</strong></td>
+                <td><strong>{ state.formation.phaseComplementaire.nbVoeux }</strong></td>
+                <td><strong>{ state.formation.phaseComplementaire.nbClasses }</strong></td>
+                <td><strong>{ state.formation.phaseComplementaire.nbAdmis }</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Vitesse de remplissage -->
+      <div class="card section-card" if="{ state.formation.vitesse.pctDebut != null }">
+        <h2>⏱ Vitesse de remplissage</h2>
+        <div class="vitesse-timeline">
+          <div class="v-item">
+            <span class="v-dot" style="background:#2ecc71"></span>
+            <span class="v-label">Ouverture PP (~mai)</span>
+            <span class="v-pct">{ state.formation.vitesse.pctDebut }%</span>
+          </div>
+          <div class="v-item" if="{ state.formation.vitesse.pctBac != null }">
+            <span class="v-dot" style="background:#f39c12"></span>
+            <span class="v-label">Date du bac (~juin)</span>
+            <span class="v-pct">{ state.formation.vitesse.pctBac }%</span>
+          </div>
+          <div class="v-item" if="{ state.formation.vitesse.pctFin != null }">
+            <span class="v-dot" style="background:#0056b3"></span>
+            <span class="v-label">Fin phase PP (~juillet)</span>
+            <span class="v-pct">{ state.formation.vitesse.pctFin }%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Profil des admis — 4 graphiques Charts.css -->
+      <div class="card section-card span-full">
+        <h2>👤 Profil des admis</h2>
+        <div class="profil-grid">
+
+          <!-- Sexe -->
+          <div class="profil-block" if="{ state.formation.admission.pctFilles != null }">
+            <div class="profil-block-title">Sexe</div>
+            <table class="charts-css column show-labels show-data profil-chart">
+              <tbody>
+                <tr>
+                  <th scope="row">Femme</th>
+                  <td style="--size: { state.formation.admission.pctFilles / 100 }; --color: #e91e63">
+                    <span class="data">{ Math.round(state.formation.admission.pctFilles) }%</span>
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Homme</th>
+                  <td style="--size: { (100 - state.formation.admission.pctFilles) / 100 }; --color: #2196f3">
+                    <span class="data">{ 100 - Math.round(state.formation.admission.pctFilles) }%</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Série de Bac -->
+          <div class="profil-block">
+            <div class="profil-block-title">Série de Bac</div>
+            <table class="charts-css column show-labels show-data profil-chart">
+              <tbody>
+                <tr each="{ b in bacBars() }">
+                  <th scope="row">{ b.label }</th>
+                  <td style="--size: { b.pct != null ? b.pct / 100 : 0 }; --color: { b.color }">
+                    <span class="data">{ b.pct != null ? Math.round(b.pct) + '%' : '—' }</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Mention au bac -->
+          <div class="profil-block" if="{ hasMentionData() }">
+            <div class="profil-block-title">Mention au Bac</div>
+            <table class="charts-css column show-labels show-data profil-chart">
+              <tbody>
+                <tr each="{ m in mentionBars() }">
+                  <th scope="row">{ m.label }</th>
+                  <td style="--size: { m.pct != null ? m.pct / 100 : 0 }; --color: { m.color }">
+                    <span class="data">{ m.pct != null ? Math.round(m.pct) + '%' : '—' }</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Géographie -->
+          <div class="profil-block" if="{ state.formation.geo.pctMemeAcad != null }">
+            <div class="profil-block-title">Géographie</div>
+            <table class="charts-css column show-labels show-data profil-chart">
+              <tbody>
+                <tr>
+                  <th scope="row">Académie</th>
+                  <td style="--size: { state.formation.geo.pctMemeAcad / 100 }; --color: #1565c0">
+                    <span class="data">{ Math.round(state.formation.geo.pctMemeAcad) }%</span>
+                  </td>
+                </tr>
+                <tr if="{ state.formation.geo.pctMemeRegion != null }">
+                  <th scope="row">Région</th>
+                  <td style="--size: { state.formation.geo.pctMemeRegion / 100 }; --color: #42a5f5">
+                    <span class="data">{ Math.round(state.formation.geo.pctMemeRegion) }%</span>
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Hors rég.</th>
+                  <td style="--size: { Math.max(0, 100 - Math.round(state.formation.geo.pctMemeRegion ?? state.formation.geo.pctMemeAcad)) / 100 }; --color: #90caf9">
+                    <span class="data">{ Math.max(0, 100 - Math.round(state.formation.geo.pctMemeRegion ?? state.formation.geo.pctMemeAcad)) }%</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Sélectivité (résumé) -->
+      <div class="card section-card span-2">
+        <h2>🎯 Sélectivité</h2>
+        <div class="sel-summary">
+          <div class="sel-item">
+            <span class="sel-lbl">Taux d'accès : <strong>{ state.formation.admission.txAcces != null ? state.formation.admission.txAcces + '%' : '—' }</strong></span>
+            <div class="hbar-track" if="{ state.formation.admission.txAcces != null }">
+              <div class="hbar-fill hbar-fill--{ txColor(state.formation.admission.txAcces) }" style="width: { state.formation.admission.txAcces }%"></div>
+            </div>
+          </div>
+          <div class="sel-item" if="{ state.formation.moyenneBac != null }">
+            <span class="sel-lbl">Moyenne au bac : <strong>{ state.formation.moyenneBac.toFixed(1) }</strong></span>
+            <div class="hbar-track">
+              <div class="hbar-fill hbar-fill--green" style="width: { Math.min(100, (state.formation.moyenneBac - 8) / 12 * 100) }%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sélectivité par année -->
+      <div class="card section-card span-2" if="{ hasHistoryTxAcces() }">
+        <h2>📈 Sélectivité par année (taux d'accès)</h2>
+        <table class="charts-css column show-labels show-data data-spacing-5 hist-chart">
+          <tbody>
+            <tr each="{ h in state.history }">
+              <th scope="row">{ h.annee }</th>
+              <td style="--size: { (h.admission.txAcces || 0) / 100 }; --color: #0056b3">
+                <span class="data">{ h.admission.txAcces != null ? h.admission.txAcces + '%' : '—' }</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="moy-bac-line" if="{ state.formation.moyenneBac != null }">
+          Moyenne au bac estimée des admis : <strong>{ state.formation.moyenneBac.toFixed(1) }</strong>
+        </div>
+      </div>
+
+      <!-- Mentions au bac par année (stacked) -->
+      <div class="card section-card span-2" if="{ state.history.length >= 1 && hasHistoryMentions() }">
+        <h2>🏅 Mentions au bac par année</h2>
+        <table class="charts-css column stacked show-labels show-data data-spacing-5 hist-chart">
+          <tbody>
+            <tr each="{ h in state.history }">
+              <th scope="row">{ h.annee }</th>
+              <td style="--size: { mentionSize(h, 'sansMention') }; --color: #ef9a9a">
+                <span class="data" if="{ h.mentions.sansMention >= 8 }">{ Math.round(h.mentions.sansMention) }%</span>
+              </td>
+              <td style="--size: { mentionSize(h, 'assezBien') }; --color: #ffcc80">
+                <span class="data" if="{ h.mentions.assezBien >= 8 }">{ Math.round(h.mentions.assezBien) }%</span>
+              </td>
+              <td style="--size: { mentionSize(h, 'bien') }; --color: #a5d6a7">
+                <span class="data" if="{ h.mentions.bien >= 8 }">{ Math.round(h.mentions.bien) }%</span>
+              </td>
+              <td style="--size: { mentionSize(h, 'tresBien') }; --color: #42a5f5">
+                <span class="data" if="{ h.mentions.tresBien >= 8 }">{ Math.round(h.mentions.tresBien) }%</span>
+              </td>
+              <td style="--size: { mentionSize(h, 'tresBienFelicitations') }; --color: #1565c0">
+                <span class="data" if="{ h.mentions.tresBienFelicitations >= 8 }">{ Math.round(h.mentions.tresBienFelicitations) }%</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="stack-legend">
+          <span class="leg-item"><span class="leg-dot" style="background:#ef9a9a"></span>Passable</span>
+          <span class="leg-item"><span class="leg-dot" style="background:#ffcc80"></span>Assez bien</span>
+          <span class="leg-item"><span class="leg-dot" style="background:#a5d6a7"></span>Bien</span>
+          <span class="leg-item"><span class="leg-dot" style="background:#42a5f5"></span>Très bien</span>
+          <span class="leg-item"><span class="leg-dot" style="background:#1565c0"></span>TB + Félicit.</span>
+        </div>
+      </div>
+
+    </div><!-- /content-grid -->
+
+  </div><!-- /formation-page -->
+
+  <style>
+    /* Chargement */
+    .loading { display: flex; flex-direction: column; align-items: center; padding: 4rem; gap: 1rem; color: #555; }
+    .spinner {
+      width: 40px; height: 40px;
+      border: 4px solid #e9ecef;
+      border-top-color: #0056b3;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .error-state { text-align: center; padding: 4rem; }
+    .error-state a { color: #0056b3; }
+
+    /* Hero */
+    .formation-page { display: flex; flex-direction: column; gap: 1.5rem; }
+    .formation-hero { background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); color: white; border-radius: 12px; padding: 2rem; }
+    .back-link { color: #74c0fc; font-size: 0.9rem; text-decoration: none; display: block; margin-bottom: 1rem; }
+    .back-link:hover { text-decoration: underline; }
+    .hero-content h1 { margin: 0.5rem 0; font-size: 1.6rem; }
+    .hero-subtitle { color: #adb5bd; margin: 0.5rem 0 1rem; }
+    .hero-actions { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+
+    .badge {
+      display: inline-block; padding: 0.25rem 0.6rem; border-radius: 4px;
+      font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+    }
+    .badge--sélective { background: #fab005; color: #333; }
+    .badge--très-sélective { background: #e03131; color: white; }
+    .badge--non-sélective { background: #2f9e44; color: white; }
+
+    /* Boutons */
+    .btn {
+      display: inline-block; padding: 0.5rem 1rem; border-radius: 6px;
+      font-size: 0.9rem; font-weight: 600; text-decoration: none; cursor: pointer; border: none;
+      transition: opacity 0.2s;
+    }
+    .btn:hover { opacity: 0.85; }
+    .btn--primary { background: #0056b3; color: white; }
+    .btn--outline { background: transparent; color: white; border: 2px solid rgba(255,255,255,0.4); }
+    .btn--remove { background: #fdecea; color: #c0392b; }
+
+    /* KPIs */
+    .kpi-row {
+      display: flex; gap: 1rem; flex-wrap: wrap;
+      background: white; border-radius: 12px; padding: 1.5rem;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    .kpi { flex: 1; min-width: 100px; text-align: center; }
+    .kpi-val { display: block; font-size: 1.8rem; font-weight: 800; color: #0056b3; }
+    .kpi-lbl { display: block; font-size: 0.8rem; color: #888; margin-top: 0.2rem; }
+
+    /* Grille */
+    .content-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    .card {
+      background: white; border-radius: 12px; padding: 1.5rem;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    .card h2 { margin: 0 0 1rem; font-size: 1rem; color: #333; }
+    .span-2 { grid-column: span 2; }
+    .span-full { grid-column: 1 / -1; }
+
+    /* Tables d'admission */
+    .table-scroll { overflow-x: auto; }
+    .admission-table {
+      width: 100%; border-collapse: collapse; font-size: 0.88rem;
+    }
+    .admission-table th {
+      background: #f8f9fa; text-align: left; padding: 0.5rem 0.75rem;
+      font-size: 0.8rem; font-weight: 700; color: #555;
+      border-bottom: 2px solid #e9ecef;
+    }
+    .admission-table td {
+      padding: 0.45rem 0.75rem; border-bottom: 1px solid #f0f2f5; color: #444;
+    }
+    .total-row td { border-top: 2px solid #e9ecef; background: #f8f9fa; }
+
+    /* Vitesse de remplissage */
+    .vitesse-timeline { display: flex; flex-direction: column; gap: 0.75rem; padding: 0.5rem 0; }
+    .v-item { display: flex; align-items: center; gap: 0.75rem; font-size: 0.9rem; }
+    .v-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .v-label { flex: 1; color: #555; }
+    .v-pct { font-weight: 700; color: #333; min-width: 3.5rem; text-align: right; }
+
+    /* Profil des admis */
+    .profil-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 0;
+      border: 1px solid #e9ecef;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .profil-block {
+      padding: 1rem 0.75rem 0.75rem;
+      border-right: 1px solid #e9ecef;
+    }
+    .profil-block:last-child { border-right: none; }
+    .profil-block-title {
+      font-size: 0.7rem; font-weight: 700; color: #888;
+      text-align: center; margin-bottom: 0.75rem;
+      text-transform: uppercase; letter-spacing: 0.07em;
+      background: #f8f9fa; margin: -1rem -0.75rem 0.75rem;
+      padding: 0.4rem 0.5rem;
+      border-bottom: 1px solid #e9ecef;
+    }
+
+    /* Charts.css — overrides communs */
+    .profil-chart {
+      --labels-size: 2rem;
+      height: 150px;
+      margin: 0;
+    }
+    .profil-chart tbody {
+      aspect-ratio: unset;
+      height: calc(100% - var(--labels-size, 2rem));
+    }
+    .hist-chart {
+      --labels-size: 2rem;
+      height: 180px;
+      margin-bottom: 0.5rem;
+    }
+    .hist-chart tbody {
+      aspect-ratio: unset;
+      height: calc(100% - var(--labels-size, 2rem));
+    }
+    /* Texte dans les barres */
+    .charts-css td .data {
+      font-size: 9px;
+      font-weight: 700;
+      color: white;
+      text-shadow: 0 0 3px rgba(0,0,0,0.5);
+    }
+
+    /* Sélectivité résumé */
+    .sel-summary { display: flex; flex-direction: column; gap: 1rem; }
+    .sel-item { display: flex; flex-direction: column; gap: 4px; }
+    .sel-lbl { font-size: 0.9rem; color: #555; }
+    .sel-lbl strong { color: #333; }
+    .hbar-track { height: 10px; background: #e9ecef; border-radius: 5px; overflow: hidden; }
+    .hbar-fill { height: 100%; border-radius: 5px; transition: width 0.4s ease; }
+    .hbar-fill--green  { background: #2ecc71; }
+    .hbar-fill--orange { background: #f39c12; }
+    .hbar-fill--red    { background: #e74c3c; }
+
+    .moy-bac-line {
+      margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid #e9ecef;
+      font-size: 0.85rem; color: #555;
+    }
+    .moy-bac-line strong { color: #0056b3; font-size: 1rem; }
+
+    .stack-legend { display: flex; flex-wrap: wrap; gap: 0.75rem; font-size: 0.8rem; }
+    .leg-item { display: flex; align-items: center; gap: 4px; color: #555; }
+    .leg-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+    @media (max-width: 700px) {
+      .content-grid { grid-template-columns: 1fr; }
+      .span-2 { grid-column: span 1; }
+      .profil-grid { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+
+  <script>
+    export default {
+      state: {
+        formationId: null,
+        formation: null,
+        history: [],
+        isLoading: true,
+      },
+      isInComp: false,
+      _unsub: null,
+
+      onBeforeMount() {
+        const formationId = this.props.formationid ?? null;
+        this.state.formationId = formationId;
+        this.isInComp = window.store.isInComparator(formationId);
+      },
+
+      async onMounted() {
+        const formationId = this.state.formationId;
+        this._unsub = window.store.subscribe(() => {
+          this.isInComp = window.store.isInComparator(formationId);
+          this.update();
+        });
+
+        const formation = await window.apiService.getFormationDetails(formationId);
+        let history = [];
+        if (formation) {
+          history = await window.apiService.getFormationHistory(formation);
+        }
+        this.update({ formation, history, isLoading: false });
+      },
+
+      onUnmounted() {
+        if (this._unsub) this._unsub();
+      },
+
+      toggleComparator() {
+        if (this.isInComp) {
+          window.store.removeFromComparator(this.state.formationId);
+        } else {
+          const added = window.store.addToComparator(this.state.formation);
+          if (!added) alert('Le comparateur est limité à 4 formations.');
+        }
+      },
+
+      hasMentionData() {
+        const m = this.state.formation?.mentions;
+        if (!m) return false;
+        return Object.values(m).some(v => v !== null);
+      },
+
+      hasHistoryTxAcces() {
+        return this.state.history.some(h => h.admission.txAcces != null);
+      },
+
+      hasHistoryMentions() {
+        return this.state.history.some(h =>
+          h.mentions && Object.values(h.mentions).some(v => v !== null)
+        );
+      },
+
+      bacBars() {
+        const f = this.state.formation;
+        if (!f) return [];
+        const gen  = f.profilBacGeneral.pct;
+        const tech = f.profilBacTechno.pct;
+        const pro  = f.profilBacPro.pct;
+        const aut  = f.profilBacAutre?.pct ?? (
+          (gen != null && tech != null && pro != null)
+            ? Math.max(0, Math.round(100 - gen - tech - pro))
+            : null
+        );
+        return [
+          { label: 'Gén',  pct: gen,  color: '#4caf50' },
+          { label: 'Tech', pct: tech, color: '#ff9800' },
+          { label: 'Pro',  pct: pro,  color: '#9c27b0' },
+          { label: 'Aut',  pct: aut,  color: '#607d8b' },
+        ];
+      },
+
+      txColor(tx) {
+        if (tx >= 70) return 'green';
+        if (tx >= 30) return 'orange';
+        return 'red';
+      },
+
+      mentionSize(h, key) {
+        const m = h.mentions;
+        if (!m || m[key] == null) return 0;
+        const total = (m.sansMention||0) + (m.assezBien||0) + (m.bien||0) + (m.tresBien||0) + (m.tresBienFelicitations||0);
+        return total === 0 ? 0 : (m[key] / total).toFixed(4);
+      },
+
+      mentionBars() {
+        const m = this.state.formation?.mentions;
+        if (!m) return [];
+        return [
+          { label: 'P',   pct: m.sansMention,          color: '#ef5350' },
+          { label: 'AB',  pct: m.assezBien,             color: '#ff9800' },
+          { label: 'B',   pct: m.bien,                  color: '#ffeb3b' },
+          { label: 'TB',  pct: m.tresBien,              color: '#66bb6a' },
+          { label: 'TBF', pct: m.tresBienFelicitations, color: '#1565c0' },
+        ];
+      },
+    }
+  </script>
+</view-formation>

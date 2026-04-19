@@ -5,6 +5,8 @@ Web application allowing high school students to search for Parcoursup programs,
 
 **🛠️ Stack:** RiotJS 9 · OpenData API · Leaflet / OpenStreetMap · Charts.css
 
+Here it is : https://dwarves.iut-fbleau.fr/~eliot/parcoursup/
+
 ---
 
 ## 🏗️ Architecture
